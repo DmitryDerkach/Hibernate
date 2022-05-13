@@ -1,6 +1,7 @@
 package com.dmitry.entity;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 
 import javax.persistence.Column;
 import javax.persistence.Convert;
@@ -18,14 +19,9 @@ import lombok.NoArgsConstructor;
 @Embeddable
 public class PersonalInfo implements Serializable{
 
-	/**
-	 * 
-	 */
-	private static final long serialVersionUID = 1L;
-	
-	private String firstname;
-	private String lastname;
-	
-	@Column(name = "birth_date")
-	private Birthday birthDate;
+    private static final long serialVersionUID = 1L;
+
+    private String firstname;
+    private String lastname;
+    private LocalDate birthDate;
 }

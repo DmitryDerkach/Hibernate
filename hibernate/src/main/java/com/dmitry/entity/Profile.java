@@ -2,6 +2,7 @@ package com.dmitry.entity;
 
 import javax.persistence.Column;
 import javax.persistence.Entity;
+import javax.persistence.FetchType;
 import javax.persistence.GeneratedValue;
 import javax.persistence.GenerationType;
 import javax.persistence.Id;
@@ -21,20 +22,20 @@ import lombok.NoArgsConstructor;
 @Entity
 public class Profile {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long id;
-	
-	@OneToOne
-	@JoinColumn(name = "user_id")
-	private User user;
-	
-	private String street;
-	
-	private String language;
-	
-	public void setUser(User user) {
-		user.setProfile(this);
-		this.user = user;
-	}
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User user;
+
+    private String street;
+
+    private String language;
+
+    public void setUser(User user) {
+//        user.setProfile(this);
+        this.user = user;
+    }
 }
