@@ -13,10 +13,18 @@
 		<property name="dialect">org.hibernate.dialect.PostgreSQL10Dialect</property>
 		<property name="show_sql">true</property>
 		<property name="format_sql">true</property>
+		<property name="hibernate.hbm2ddl.auto">validate</property>
+		<property name="hibernate.connection.isolation">1</property>
+		<property name="hibernate.cache.use_second_level_cache">true</property>
+		<property name="hibernate.cache.region.factory_class">org.hibernate.cache.jcache.internal.JCacheRegionFactory</property>
+		<property name="hibernate.current_session_context_class">thread</property>
 		
       	<mapping class="com.dmitry.entity.User"></mapping>  
       	<mapping class="com.dmitry.entity.Company"></mapping>  
       	<mapping class="com.dmitry.entity.Profile"></mapping>  
+      	<mapping class="com.dmitry.entity.Chat"></mapping>  
+      	<mapping class="com.dmitry.entity.UserChat"></mapping>  
+      	<mapping class="com.dmitry.entity.Payment"></mapping>  
       	  	    	
     </session-factory>
 </hibernate-configuration>
