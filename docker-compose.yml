@@ -1,0 +1,21 @@
+# 2026: PostgreSQL for the Hibernate course - the "one button" (./run.sh starts it, resets the tables and runs the course).
+# Port 5436: the other lessons of the course use 5432 (PostgreSQL), 5433 (JDBC), 5434 (MVC) and 5435 (pharmacy).
+# The tables are created from hibernate/db on the first start; ./run.sh re-creates them before every run.
+name: hibernate-course
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "${DB_PORT:-5436}:5432"
+    volumes:
+      - ./hibernate/db:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

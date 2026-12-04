@@ -7,6 +7,9 @@ import javax.persistence.Converter;
 
 import com.dmitry.entity.Birthday;
 
+/* Описание (2026): AttributeConverter (урок 8) - как хранить в базе тип, о котором Hibernate ничего не знает:
+ * Birthday -> java.sql.Date при записи и обратно при чтении. Подключён в HibernateUtil
+ * (addAttributeConverter(..., true) - для всех полей типа Birthday), поэтому аннотация ниже закомментирована. */
 //@Converter(autoApply = true)
 public class BirthdayConverter implements AttributeConverter<Birthday, Date>{
 

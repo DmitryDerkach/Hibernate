@@ -20,6 +20,7 @@ import javax.persistence.ManyToOne;
 import javax.persistence.OneToOne;
 import javax.persistence.Table;
 
+import org.hibernate.annotations.Cascade;
 import org.hibernate.annotations.Type;
 import org.hibernate.annotations.TypeDef;
 
@@ -33,6 +34,13 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 
+/* Описание (2026): пользователь - таблица users. Собран за весь курс: @Id был username (уроки 2-19), на уроке 20 -
+ * автоинкремент Long id, на уроке 21 - составной ключ @EmbeddedId PersonalInfo, с урока 22 снова Long id;
+ * firstname/lastname/дата рождения переехали во встраиваемый PersonalInfo (урок 19);
+ * enum Role (урок 7), JSON-колонка info (урок 9), компания - @ManyToOne (урок 23), профиль - @OneToOne
+ * (уроки 30-34). equals/hashCode только по username, toString без связей - урок 29 (иначе бесконечная
+ * рекурсия user -> company -> users -> user...). Закомментированные геттеры и equals ниже - код урока 2
+ * до Lombok. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -60,7 +68,12 @@ public class User {
 	@Type(type = "derkach")
 	private String info;
 	
-	@ManyToOne(fetch = FetchType.EAGER, cascade = {CascadeType.ALL})
+	// fix 2026: было cascade = {CascadeType.ALL}. ALL включает REMOVE: удаление ОДНОГО пользователя удаляло
+	// его компанию, а та (Company.users, cascade ALL) - всех остальных сотрудников. Проверено на коде 2022:
+	// после delete(anna) пропали и компания, и oleg. Каскад на стороне "многие к одному" оставлен только
+	// на сохранение - новая компания по-прежнему сохраняется вместе с новым пользователем (урок 23)
+	@ManyToOne(fetch = FetchType.EAGER, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+	@Cascade(org.hibernate.annotations.CascadeType.SAVE_UPDATE)
 	@JoinColumn(name = "company_id") // company_id
 	private Company company;
 	

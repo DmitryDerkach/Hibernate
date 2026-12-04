@@ -20,6 +20,10 @@ import javax.persistence.Id;
 import javax.persistence.JoinColumn;
 import javax.persistence.OneToMany;
 
+/* Описание (2026): компания - таблица company (урок 23). Сотрудники - обратная сторона связи
+ * (@OneToMany(mappedBy = "company"), уроки 27-28): колонка company_id живёт в таблице users, а addUser
+ * ставит обе стороны сразу. cascade = ALL здесь оставлен как в курсе: компания владеет списком, и удаление
+ * компании удаляет её сотрудников (тест deleteCompany). Обратный каскад (User.company) исправлен в 2026. */
 @Data
 @NoArgsConstructor
 @ToString(exclude = "users")

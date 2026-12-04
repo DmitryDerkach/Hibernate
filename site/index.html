@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hibernate under the hood</title>
+<meta name="description" content="A 2022 Hibernate course replayed lesson by lesson: the Java code of each lesson and every SQL statement Hibernate wrote for it, recorded from this repository's code.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232B2A26'/%3E%3Crect x='6' y='8' width='9' height='16' rx='2' fill='%23C9A227'/%3E%3Crect x='17' y='8' width='9' height='7' rx='2' fill='%23fff'/%3E%3Crect x='17' y='17' width='9' height='7' rx='2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #F2EFE6;
+    --sheet: #FFFFFF;
+    --ink: #22211D;
+    --ink-soft: #5E5B52;
+    --rule: #D9D3C3;
+    --gold: #C9A227;
+    --gold-deep: #8E6F0B;
+    --term: #1C1B18;
+    --term-ink: #ECE8DC;
+    --term-dim: #8C877A;
+    --ins: #2E8B57; --ins-w: #DFF1E6;
+    --sel: #2F6DB5; --sel-w: #E1EBF7;
+    --upd: #B7791F; --upd-w: #FBEFD9;
+    --del: #C2413B; --del-w: #FAE2E0;
+    --rst: #8C877A; --rst-w: #EEEBE3;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+    --sans: "IBM Plex Sans", system-ui, sans-serif;
+    --display: "Instrument Serif", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 var(--sans); }
+  a { color: var(--gold-deep); }
+  :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 16px; }
+  code { font: 0.9em var(--mono); background: rgba(34,33,29,.07); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+  .hero-grid > *, .explorer > *, .panes > *, .g2 > * { min-width: 0; }
+
+  header.hero { padding: 44px 0 36px; }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+  .kicker { font: 600 13px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--gold-deep); margin: 0 0 10px; }
+  h1 { font: 400 clamp(44px, 6.4vw, 76px)/0.98 var(--display); margin: 0 0 18px; }
+  h1 em { color: var(--gold-deep); }
+  .hero p { font-size: 19px; color: var(--ink-soft); max-width: 34em; margin: 0 0 14px; }
+  .hero p.recorded { font: 13px/1.5 var(--mono); }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .btn { display: inline-block; font: 600 16px var(--sans); text-decoration: none; padding: 10px 16px; border-radius: 6px;
+    border: 2px solid var(--ink); color: var(--ink); background: transparent; cursor: pointer; }
+  .btn.primary { background: var(--ink); color: var(--paper); }
+  .btn:disabled { opacity: .35; cursor: default; }
+  .er { width: 100%; height: auto; display: block; }
+
+  section { padding: 46px 0; border-top: 1px solid var(--rule); }
+  h2 { font: 400 clamp(34px, 4.2vw, 48px)/1.05 var(--display); margin: 0 0 10px; }
+  h3 { margin: 0 0 6px; font-size: 18px; }
+  .lede { color: var(--ink-soft); max-width: 56em; margin: 0 0 24px; }
+  .note { font-size: 15px; color: var(--ink-soft); }
+  .card { background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; padding: 18px; }
+
+  /* explorer */
+  .explorer { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 22px; align-items: start; }
+  .nav { position: sticky; top: 12px; display: grid; gap: 4px; max-height: calc(100vh - 24px); overflow: auto; padding-right: 4px; }
+  .nav button { text-align: left; font: 14px/1.3 var(--sans); padding: 7px 10px; border-radius: 6px; border: 1px solid transparent;
+    background: transparent; color: var(--ink); cursor: pointer; display: flex; gap: 8px; align-items: baseline; }
+  .nav button .n { font: 600 12px var(--mono); color: var(--gold-deep); min-width: 2.8em; }
+  .nav button:hover { background: var(--sheet); border-color: var(--rule); }
+  .nav button[aria-current="true"] { background: var(--ink); color: var(--paper); }
+  .nav button[aria-current="true"] .n { color: var(--gold); }
+  .lesson-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 12px; }
+  .lesson-head h3 { font: 400 30px/1.1 var(--display); margin: 0; overflow-wrap: anywhere; min-width: 0; }
+  .nav button span:last-child { overflow-wrap: anywhere; min-width: 0; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+  .chip { display: inline-block; font: 600 12px var(--mono); padding: 2px 8px; border-radius: 20px; border: 1px solid; }
+  .chip.insert { color: var(--ins); background: var(--ins-w); border-color: var(--ins); }
+  .chip.select { color: var(--sel); background: var(--sel-w); border-color: var(--sel); }
+  .chip.update { color: var(--upd); background: var(--upd-w); border-color: var(--upd); }
+  .chip.delete { color: var(--del); background: var(--del-w); border-color: var(--del); }
+  .chip.reset { color: var(--rst); background: var(--rst-w); border-color: var(--rst); }
+  .panes { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 16px; align-items: start; }
+  .java { font: 13px/1.55 var(--mono); background: var(--term); color: var(--term-ink); border-radius: 10px; padding: 14px 16px;
+    white-space: pre; overflow-x: auto; margin: 0; max-height: 640px; overflow-y: auto; }
+  .java .c { color: #8FA37E; font-style: italic; }
+  .java .ru { color: #E9C46A; font-style: italic; }
+  .java .y26 { color: #7FB7E6; font-style: italic; }
+  .java .s { color: #D9A3A0; }
+  .java .k { color: #C6A0F6; }
+  .sqls { display: grid; gap: 8px; max-height: 640px; overflow-y: auto; padding-right: 4px; }
+  .stmt { border-left: 5px solid var(--sc); background: var(--sheet); border-radius: 0 8px 8px 0; padding: 8px 12px;
+    font: 12.5px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; box-shadow: 0 1px 0 var(--rule); }
+  .stmt .verb { font-weight: 600; color: var(--sc); }
+  .stmt.insert { --sc: var(--ins); } .stmt.select { --sc: var(--sel); } .stmt.update { --sc: var(--upd); }
+  .stmt.delete { --sc: var(--del); } .stmt.reset { --sc: var(--rst); opacity: .7; }
+  .stmt.other { --sc: var(--ink-soft); }
+  .out { background: #FFF8E1; border: 1px dashed var(--gold); border-radius: 8px; padding: 8px 12px; font: 12.5px/1.5 var(--mono);
+    white-space: pre-wrap; word-break: break-word; }
+  .pager { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+
+  .states { width: 100%; height: auto; display: block; background: var(--sheet); border: 1px solid var(--rule); border-radius: 10px; }
+  .g2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  .before-after { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 10px; }
+  .row { font: 13px var(--mono); padding: 6px 10px; border-radius: 6px; margin: 4px 0; background: var(--rst-w); }
+  .row.gone { background: var(--del-w); color: var(--del); text-decoration: line-through; }
+  .row.kept { background: var(--ins-w); color: var(--ins); }
+  .compare { width: 100%; border-collapse: collapse; background: var(--sheet); font-size: 15px; }
+  .compare th, .compare td { padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; text-align: left; }
+  .compare th { background: var(--ink); color: var(--paper); font: 600 14px var(--sans); }
+  .compare td:first-child { font-weight: 600; width: 26%; }
+  .table-scroll { overflow-x: auto; }
+  footer { padding: 30px 0 50px; border-top: 1px solid var(--rule); color: var(--ink-soft); font-size: 15px; }
+
+  @media (max-width: 980px) {
+    .explorer { grid-template-columns: minmax(0, 1fr); }
+    .nav { position: static; max-height: none; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    .panes { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 760px) {
+    .hero-grid, .g2, .before-after { grid-template-columns: minmax(0, 1fr); }
+    .compare { min-width: 620px; }
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="kicker">dmdev course · Hibernate · April 2022 → 2026</p>
+      <h1>Hibernate <em>under the hood</em></h1>
+      <p>You write Java objects, Hibernate writes SQL. This is my Hibernate course of 2022, lesson by lesson: the
+        code of every lesson and <b>every SQL statement Hibernate sent to PostgreSQL</b> for it. Each lesson starts
+        on empty tables, so the run is the same every time.</p>
+      <div class="links">
+        <a class="btn primary" href="#lessons">Open the lessons</a>
+        <a class="btn" href="https://github.com/DmitryDerkach/Hibernate">GitHub repository</a>
+        <a class="btn" href="https://codespaces.new/DmitryDerkach/Hibernate?quickstart=1">Run it in Codespaces</a>
+      </div>
+      <p class="recorded" id="recorded"></p>
+    </div>
+    <svg class="er" viewBox="0 0 520 300" role="img" aria-labelledby="erTitle">
+      <title id="erTitle">Three tables: company (id, name), users (id, firstname, lastname, birth_date, username, role, info, company_id) and profile (id, user_id, street, language); users.company_id refers to company, profile.user_id refers to users</title>
+      <g font-family="IBM Plex Mono, monospace" font-size="12.5">
+        <rect x="10" y="20" width="150" height="80" rx="8" fill="#fff" stroke="#22211D" stroke-width="1.5"/>
+        <rect x="10" y="20" width="150" height="26" rx="8" fill="#22211D"/><text x="22" y="38" fill="#F2EFE6" font-weight="600">company</text>
+        <text x="22" y="64" fill="#22211D">id serial</text><text x="22" y="84" fill="#22211D">name unique</text>
+        <rect x="190" y="20" width="170" height="200" rx="8" fill="#fff" stroke="#22211D" stroke-width="1.5"/>
+        <rect x="190" y="20" width="170" height="26" rx="8" fill="#22211D"/><text x="202" y="38" fill="#F2EFE6" font-weight="600">users</text>
+        <text x="202" y="64" fill="#22211D">id bigserial</text>
+        <rect x="196" y="72" width="158" height="62" rx="5" fill="#FFF8E1" stroke="#C9A227" stroke-dasharray="3 3"/>
+        <text x="202" y="88" fill="#22211D">firstname</text><text x="202" y="106" fill="#22211D">lastname</text><text x="202" y="124" fill="#22211D">birth_date</text>
+        <text x="202" y="150" fill="#22211D">username unique</text><text x="202" y="168" fill="#22211D">role</text>
+        <text x="202" y="186" fill="#22211D">info jsonb</text><text x="202" y="206" fill="#8E6F0B" font-weight="600">company_id →</text>
+        <rect x="390" y="130" width="120" height="100" rx="8" fill="#fff" stroke="#22211D" stroke-width="1.5"/>
+        <rect x="390" y="130" width="120" height="26" rx="8" fill="#22211D"/><text x="402" y="148" fill="#F2EFE6" font-weight="600">profile</text>
+        <text x="402" y="174" fill="#22211D">id</text><text x="402" y="192" fill="#8E6F0B" font-weight="600">user_id →</text>
+        <text x="402" y="210" fill="#22211D">street</text>
+      </g>
+      <g stroke="#8E6F0B" stroke-width="2" fill="none"><path d="M190 202 C 175 202 175 60 160 60"/><path d="M390 188 C 375 188 375 64 360 64"/></g>
+      <g font-family="IBM Plex Sans, sans-serif" font-size="12" fill="#5E5B52">
+        <text x="12" y="125">@ManyToOne User.company</text><text x="12" y="141">@OneToMany Company.users</text>
+        <text x="392" y="250">@OneToOne Profile.user</text>
+        <text x="190" y="242" font-size="11">dashed: @Embeddable PersonalInfo</text>
+        <text x="190" y="258" font-size="11">(no table of its own)</text>
+      </g>
+    </svg>
+  </div>
+</header>
+
+<main>
+<section id="lessons">
+  <div class="wrap">
+    <h2>The course, lesson by lesson</h2>
+    <p class="lede">The code on the left is the lesson as it is in <code>CourseRunner.java</code>: my code of 2022 from the
+      lesson's branch, with my comments in <span style="color:#8E6F0B;font-style:italic">gold</span> and the 2026 notes in
+      <span style="color:#2F6DB5;font-style:italic">blue</span>. On the right is what Hibernate actually sent to the
+      database, in order.</p>
+    <div class="legend" id="legend"></div>
+    <div class="explorer">
+      <nav class="nav" id="nav" aria-label="lessons"></nav>
+      <div>
+        <div class="lesson-head"><h3 id="lessonTitle"></h3><div class="meta" id="lessonMeta"></div></div>
+        <div class="panes">
+          <pre class="java" id="lessonCode"></pre>
+          <div class="sqls" id="lessonSql"></div>
+        </div>
+        <div class="pager"><button class="btn" id="prev">← Previous</button><button class="btn" id="next">Next →</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="states">
+  <div class="wrap">
+    <h2>An object's four states</h2>
+    <p class="lede">Lesson 14 is the heart of the course, and my comments of 2022 are there. The same Java object is
+      <em>transient</em> for one session and <em>persistent</em> for another. Only what a session holds in its
+      persistence context gets INSERT, UPDATE and DELETE at commit.</p>
+    <svg class="states" viewBox="0 0 960 345" role="img" aria-labelledby="statesTitle">
+      <title id="statesTitle">Transient goes to persistent with save or persist; persistent goes to detached with evict, clear or close and back with merge or update; persistent goes to removed with delete; get and createQuery load objects straight into persistent; refresh re-reads a persistent object</title>
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#22211D"/></marker></defs>
+      <g font-family="IBM Plex Sans, sans-serif" text-anchor="middle">
+        <rect x="20" y="140" width="170" height="64" rx="32" fill="#EEEBE3" stroke="#8C877A" stroke-width="2"/>
+        <text x="105" y="168" font-size="18" font-weight="600" fill="#22211D">transient</text><text x="105" y="188" font-size="12" fill="#5E5B52">new User(), no id</text>
+        <rect x="400" y="140" width="190" height="64" rx="32" fill="#DFF1E6" stroke="#2E8B57" stroke-width="2"/>
+        <text x="495" y="168" font-size="18" font-weight="600" fill="#22211D">persistent</text><text x="495" y="188" font-size="12" fill="#5E5B52">in the session's cache</text>
+        <rect x="760" y="20" width="180" height="64" rx="32" fill="#E1EBF7" stroke="#2F6DB5" stroke-width="2"/>
+        <text x="850" y="48" font-size="18" font-weight="600" fill="#22211D">detached</text><text x="850" y="68" font-size="12" fill="#5E5B52">has an id, no session</text>
+        <rect x="760" y="256" width="180" height="64" rx="32" fill="#FAE2E0" stroke="#C2413B" stroke-width="2"/>
+        <text x="850" y="284" font-size="18" font-weight="600" fill="#22211D">removed</text><text x="850" y="304" font-size="12" fill="#5E5B52">DELETE at commit</text>
+      </g>
+      <g stroke="#22211D" stroke-width="1.8" fill="none" marker-end="url(#a)">
+        <path d="M190 172 L 398 172"/>
+        <path d="M590 150 L 758 60"/><path d="M760 80 L 592 164"/>
+        <path d="M590 196 L 758 286"/>
+        <path d="M495 40 L 495 138"/>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="13" fill="#22211D">
+        <text x="205" y="160">save / persist /</text><text x="205" y="194">saveOrUpdate</text>
+        <text x="600" y="22">evict / clear / close</text>
+        <text x="665" y="180">merge / update</text>
+        <text x="600" y="290">delete</text>
+        <text x="505" y="56">get / createQuery</text>
+      </g>
+      <text x="20" y="334" font-family="IBM Plex Sans, sans-serif" font-size="12" fill="#5E5B52">refresh re-reads a persistent object from the database. Lesson 14 runs it on an object with an existing id: the row in the database overwrites the changed firstname</text>
+    </svg>
+  </div>
+</section>
+
+<section id="bugs">
+  <div class="wrap">
+    <h2>Two bugs of the 2022 code</h2>
+    <p class="lede">Both are visible in the SQL. The step <code>fixes2026</code> in the lessons above replays them on the fixed code.</p>
+    <div class="g2">
+      <div class="card">
+        <h3>Deleting one user deleted the whole company</h3>
+        <p><code>User.company</code> was <code>@ManyToOne(cascade = ALL)</code>. ALL includes REMOVE, so
+          <code>session.delete(anna)</code> also deleted her company. <code>Company.users</code> is cascade ALL too,
+          so the company took every colleague with it. On the "many" side a cascade should only save.</p>
+        <div class="before-after">
+          <div><b class="note">2022 code: delete(anna)</b>
+            <div class="row gone">users: anna</div><div class="row gone">users: oleg</div><div class="row gone">company: Google</div></div>
+          <div><b class="note">2026: delete(anna)</b>
+            <div class="row gone">users: anna</div><div class="row kept">users: oleg</div><div class="row kept">company: Google</div></div>
+        </div>
+        <p class="note">Checked on the 2022 code before the fix: after deleting <code>anna</code>, the company count was 0 and <code>oleg</code> was gone.</p>
+      </div>
+      <div class="card">
+        <h3>An extra UPDATE after every INSERT</h3>
+        <p><code>Birthday</code> had no <code>equals</code>. At commit Hibernate compares every field with the snapshot it
+          took. For a type without equals that comparison always says "changed", so a saved user was written twice.
+          Hibernate even warned about it in the log (HHH000481).</p>
+        <div class="before-after">
+          <div><b class="note">2022 code: save(user)</b>
+            <div class="stmt insert"><span class="verb">insert</span> into public.users ...</div>
+            <div class="stmt update"><span class="verb">update</span> public.users set ... where id=?</div></div>
+          <div><b class="note">2026: save(user)</b>
+            <div class="stmt insert"><span class="verb">insert</span> into public.users ...</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="spring">
+  <div class="wrap">
+    <h2>From here to Spring Data JPA</h2>
+    <p class="lede">The course continues with Spring. Spring Data JPA uses Hibernate underneath, and everything here is
+      still happening, only hidden.</p>
+    <div class="table-scroll">
+      <table class="compare">
+        <thead><tr><th>Here (2022)</th><th>In a Spring Boot application</th></tr></thead>
+        <tbody>
+          <tr><td><code>hibernate.cfg.xml</code> + <code>HibernateUtil</code></td><td><code>spring.datasource.*</code> and <code>spring.jpa.*</code> in <code>application.yml</code>; Boot builds the <code>EntityManagerFactory</code> (a <code>SessionFactory</code>) for you</td></tr>
+          <tr><td><code>openSession()</code>, <code>beginTransaction()</code>, <code>commit()</code></td><td><code>@Transactional</code> on a method: Spring opens the session and the transaction and commits at the end</td></tr>
+          <tr><td><code>session.save / get / delete</code></td><td><code>repository.save / findById / delete</code> of a <code>JpaRepository</code>, which calls the same Hibernate methods</td></tr>
+          <tr><td><code>createQuery("from User where ...")</code></td><td>Query methods: <code>findByUsername(String)</code>, and Spring writes the HQL</td></tr>
+          <tr><td>entity states, first-level cache, dirty checking</td><td>Exactly the same: change an entity inside <code>@Transactional</code> and the UPDATE happens at commit, without <code>save</code></td></tr>
+          <tr><td><code>cascade</code>, <code>fetch</code>, <code>mappedBy</code>, <code>@Embeddable</code></td><td>The same annotations. Spring Boot 3 imports them from <code>jakarta.persistence</code> instead of <code>javax.persistence</code></td></tr>
+          <tr><td><code>show_sql</code> + <code>format_sql</code></td><td><code>spring.jpa.show-sql=true</code>, the first thing to switch on when something is slow (the N+1 problem)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Source, README and the one-command scripts: <a href="https://github.com/DmitryDerkach/Hibernate">github.com/DmitryDerkach/Hibernate</a>.
+    Every lesson of 2022 is also a branch there. The data on this page is regenerated by <code>site/capture.py</code> in GitHub Actions on every push.
+  </div>
+</footer>
+
+<script src="captures.js"></script>
+<script>
+(function () {
+  "use strict";
+  var C = window.CAPTURES;
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+  $("recorded").textContent = "Recorded from commit " + C.commit + " · Hibernate " + C.hibernate + " · PostgreSQL 18 · " + C.generated;
+
+  function java(code) {
+    var re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:[^"\\\n]|\\.)*")|\b(new|try|return|var|if|for|static|void|final|throws|null|true|false|int|long)\b/g;
+    var out = "", last = 0, m;
+    while ((m = re.exec(code))) {
+      out += esc(code.slice(last, m.index));
+      if (m[1]) {
+        var cls = /2026/.test(m[1]) ? "y26" : (/[А-Яа-яЁё]/.test(m[1]) ? "ru" : "c");
+        out += '<span class="' + cls + '">' + esc(m[1]) + "</span>";
+      } else if (m[2]) out += '<span class="s">' + esc(m[2]) + "</span>";
+      else out += '<span class="k">' + esc(m[3]) + "</span>";
+      last = re.lastIndex;
+    }
+    return out + esc(code.slice(last));
+  }
+  function verb(sql) {
+    var v = sql.trim().split(/\s+/)[0].toLowerCase();
+    if (v === "truncate") return "reset";
+    return ["insert", "select", "update", "delete"].indexOf(v) >= 0 ? v : "other";
+  }
+  $("legend").innerHTML = [["insert", "INSERT"], ["select", "SELECT"], ["update", "UPDATE"], ["delete", "DELETE"], ["reset", "TRUNCATE: the empty tables a lesson starts from"]]
+    .map(function (x) { return '<span class="chip ' + x[0] + '">' + x[1] + "</span>"; }).join("");
+
+  var L = C.lessons;
+  $("nav").innerHTML = L.map(function (l, i) {
+    var n = l.key === "fixes2026" ? "2026" : l.key.replace("lesson", "#");
+    var name = l.title.replace(/^Lessons? [\d-]+: |^2026: /, "");
+    return '<button data-i="' + i + '"><span class="n">' + esc(n) + "</span><span>" + esc(name) + "</span></button>";
+  }).join("");
+  var current = 0;
+  function show(i) {
+    current = i;
+    var l = L[i];
+    document.querySelectorAll("#nav button").forEach(function (b) { b.setAttribute("aria-current", String(+b.dataset.i === i)); });
+    $("lessonTitle").textContent = l.title;
+    var counts = {};
+    l.items.forEach(function (it) { if (it.sql) { var v = verb(it.sql); if (v !== "reset") counts[v] = (counts[v] || 0) + 1; } });
+    $("lessonMeta").innerHTML = Object.keys(counts).map(function (v) { return '<span class="chip ' + v + '">' + counts[v] + " " + v + "</span>"; }).join("") +
+      (l.branch ? ' <a href="https://github.com/DmitryDerkach/Hibernate/tree/' + l.branch + '">branch ' + esc(l.branch) + " ↗</a>" : ' <span class="note">fixed in 2026</span>');
+    $("lessonCode").innerHTML = java(l.code);
+    $("lessonCode").scrollTop = 0;
+    $("lessonSql").innerHTML = l.items.map(function (it) {
+      if (it.sql) {
+        var v = verb(it.sql);
+        var body = esc(it.sql).replace(/^(\s*)(\w+)/, '$1<span class="verb">$2</span>');
+        return '<div class="stmt ' + v + '">' + body + "</div>";
+      }
+      return '<div class="out">' + esc(it.text) + "</div>";
+    }).join("");
+    $("lessonSql").scrollTop = 0;
+    $("prev").disabled = i === 0;
+    $("next").disabled = i === L.length - 1;
+    if (location.hash !== "#" + l.key) history.replaceState(null, "", "#" + l.key);
+  }
+  document.querySelectorAll("#nav button").forEach(function (b) { b.addEventListener("click", function () { show(+b.dataset.i); }); });
+  $("prev").addEventListener("click", function () { if (current > 0) show(current - 1); });
+  $("next").addEventListener("click", function () { if (current < L.length - 1) show(current + 1); });
+  var start = L.findIndex(function (l) { return "#" + l.key === location.hash; });
+  show(start >= 0 ? start : 0);
+  if (start >= 0) document.getElementById("lessons").scrollIntoView();
+})();
+</script>
+</body>
+</html>

@@ -6,10 +6,13 @@
     <session-factory>
     	
         <!-- Database connection settings -->
+        <!-- fix 2026: были localhost:5432 и пароль 1234 (локальный PostgreSQL 2022 года). Теперь база из
+             docker-compose.yml (./run.sh поднимает её на порту 5436, postgres/postgres). Свою базу можно
+             указать без правки файла: -Dhibernate.connection.url=... (см. HibernateUtil) -->
         <property name="hibernate.connection.driver_class">org.postgresql.Driver</property>
-        <property name="hibernate.connection.url">jdbc:postgresql://localhost:5432/postgres</property>
+        <property name="hibernate.connection.url">jdbc:postgresql://localhost:5436/postgres</property>
         <property name="hibernate.connection.username">postgres</property>
-        <property name="hibernate.connection.password">1234</property>
+        <property name="hibernate.connection.password">postgres</property>
 		<property name="dialect">org.hibernate.dialect.PostgreSQL10Dialect</property>
 		<property name="show_sql">true</property>
 		<property name="format_sql">true</property>

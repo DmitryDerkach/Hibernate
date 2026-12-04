@@ -14,6 +14,9 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/* Описание (2026): профиль пользователя - таблица profile, связь один-к-одному (уроки 30-34). Владелец связи -
+ * профиль: в его таблице колонка user_id (уникальная), а у User - @OneToOne(mappedBy = "user").
+ * setUser ставит обе стороны связи сразу, чтобы объекты в памяти совпадали с базой. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -34,7 +37,10 @@ public class Profile {
 	private String language;
 	
 	public void setUser(User user) {
-		user.setProfile(this);
+		// fix 2026: setUser(null) падал с NullPointerException
+		if (user != null) {
+			user.setProfile(this);
+		}
 		this.user = user;
 	}
 }

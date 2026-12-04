@@ -11,6 +11,9 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/* Описание (2026): встраиваемый объект (@Embeddable, уроки 19-21): своих таблицы и id нет, его поля -
+ * колонки таблицы users (firstname, lastname, birth_date). Serializable - так требует JPA для встраиваемых
+ * объектов, которые могут быть частью ключа. */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

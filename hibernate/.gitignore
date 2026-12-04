@@ -1,4 +1,21 @@
+# Compiled output
 /target/
+*.class
+
+# fix 2026: the log of the runs (hibernate.log, log4j.xml writes it into the working folder) and an Eclipse
+# m2e-wtp folder (workspace/hibernate/target/...) were committed in 2022
+hibernate.log*
+/workspace/
+
+# Eclipse
 /.classpath
 /.settings/
 /.project
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# OS / misc
+.DS_Store
+Thumbs.db
