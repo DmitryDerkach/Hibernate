@@ -7,13 +7,15 @@
     	
         <!-- Database connection settings -->
         <property name="hibernate.connection.driver_class">org.postgresql.Driver</property>
-        <property name="hibernate.connection.url">jdbc:postgresql://localhost:5432/postgres</property>
+        <property name="hibernate.connection.url">jdbc:postgresql://localhost:5436/postgres</property>
         <property name="hibernate.connection.username">postgres</property>
-        <property name="hibernate.connection.password">1234</property>
+        <property name="hibernate.connection.password">postgres</property>
 		<property name="dialect">org.hibernate.dialect.PostgreSQL10Dialect</property>
 		<property name="show_sql">true</property>
 		<property name="format_sql">true</property>
-		<property name="hibernate.hbm2ddl.auto">validate</property>
+		<!-- fix 2026: validate -> create: the stage has tables (chat, users_chat, payment, audit ...) that db/01_schema.sql does not create;
+		     Hibernate creates all tables again on every start, so the runner always starts on a clean database -->
+		<property name="hibernate.hbm2ddl.auto">create</property>
 		<property name="hibernate.connection.isolation">1</property>
 		<property name="hibernate.cache.use_second_level_cache">true</property>
 		<property name="hibernate.cache.region.factory_class">org.hibernate.cache.jcache.internal.JCacheRegionFactory</property>

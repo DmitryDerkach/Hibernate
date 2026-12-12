@@ -21,6 +21,11 @@ public class HibernateUtil {
     public static SessionFactory buildSessionFactory() {
         Configuration configuration = buildConfiguration();
         configuration.configure();
+        // 2026: -Dhibernate.connection.url=... (and any other hibernate.*) win over hibernate.cfg.xml: the tests, CI and
+        // ./run.sh connect to their own database without editing the file
+        System.getProperties().stringPropertyNames().stream()
+                .filter(name -> name.startsWith("hibernate."))
+                .forEach(name -> configuration.setProperty(name, System.getProperty(name)));
 
         var sessionFactory = configuration.buildSessionFactory();
         //registerListeners(sessionFactory);

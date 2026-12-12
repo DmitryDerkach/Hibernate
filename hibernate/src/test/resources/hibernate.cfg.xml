@@ -10,7 +10,7 @@
         <property name="hibernate.connection.url">jdbc:h2:mem:test;MODE=LEGACY</property>
         <property name="hibernate.connection.username"/>
         <property name="hibernate.connection.password"/>
-		<property name="dialect">org.hibernate.dialect.H2Dialect</property>
+		<property name="dialect">com.dmitry.util.H2JsonDialect</property>
 		<property name="show_sql">true</property>
 		<property name="format_sql">true</property>
 		<property name="hibernate.hbm2ddl.auto">create</property>
@@ -20,8 +20,10 @@
       	<mapping class="com.dmitry.entity.Profile"></mapping>  
       	<mapping class="com.dmitry.entity.Chat"></mapping>  
       	<mapping class="com.dmitry.entity.UserChat"></mapping>  
-      	<mapping class="com.dmitry.entity.Programmer"></mapping>  
-      	<mapping class="com.dmitry.entity.Manager"></mapping>  
+      	<!-- fix 2026: User.payments needs Payment, it was missing here -->
+      	<mapping class="com.dmitry.entity.Payment"></mapping>
+      	<!-- fix 2026: Programmer and Manager are commented out in the code (the inheritance lesson was left as an experiment),
+      	     so they cannot be mapped -->
       	  	    	
     </session-factory>
 </hibernate-configuration>

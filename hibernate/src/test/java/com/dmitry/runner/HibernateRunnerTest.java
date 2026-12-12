@@ -244,8 +244,15 @@ public class HibernateRunnerTest {
         @Cleanup var session = sessionFactory.openSession();
         session.beginTransaction();
 
-        var company = session.get(Company.class, 8);
+        // fix 2026: the test deleted the company with id 8 of the author's database (an empty database has none):
+        // the company is saved here first
+        var company = Company.builder().name("To delete").build();
+        session.save(company);
+        session.flush();
+        assertNotNull(session.get(Company.class, company.getId()));
         session.delete(company);
+        session.flush();
+        assertNull(session.get(Company.class, company.getId()));
 
         session.getTransaction().commit();
     }
@@ -280,8 +287,16 @@ public class HibernateRunnerTest {
 	        @Cleanup var session = sessionFactory.openSession();
 	        session.beginTransaction();
 
-	        var company = session.get(Company.class, 5);
+	        // fix 2026: the test read the company with id 5 of the author's database; now it saves its own and reads it back
+	        var saved = Company.builder().name("Google").build();
+	        saved.addUser(User.builder().username("ivan@gmail.com").build());
+	        session.save(saved);
+	        session.flush();
+	        session.clear();
+
+	        var company = session.get(Company.class, saved.getId());
 	        System.out.println(company.getUsers());
+	        assertEquals(1, company.getUsers().size());
 
 	        session.getTransaction().commit();
 	    }

@@ -53,6 +53,9 @@ public class HibernateRunner {
     @Transactional
     public static void main(String[] args) throws SQLException {
         try (SessionFactory sessionFactory = HibernateUtil.buildSessionFactory()) {
+            // fix 2026: the runner used the company and the user with id 1 of the author's database; the demo data of the
+            // course (companies, users, chats, payments) is imported first now. hbm2ddl.auto=create gives empty tables on every start
+            TestDataImporter.importData(sessionFactory);
             var session = (Session) Proxy.newProxyInstance(SessionFactory.class.getClassLoader(), new Class[]{Session.class},
                     (proxy, method, args1) -> method.invoke(sessionFactory.getCurrentSession(), args1));
             session.beginTransaction();
